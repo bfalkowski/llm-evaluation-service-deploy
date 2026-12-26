@@ -1,3 +1,6 @@
+# Local cluster demo: API, worker, console and a throwaway Postgres.
+# The secret values below are public demo values. Never reuse them.
+
 image:
   tag: latest
   pullPolicy: Always
@@ -23,6 +26,8 @@ postgresDemo:
 
 migrations:
   enabled: true
+  # A plain Job: the demo Postgres starts in the same release, so a
+  # pre-install hook would run before the database exists.
   useHelmHooks: false
 
 ingress:

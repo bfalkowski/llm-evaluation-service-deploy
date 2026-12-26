@@ -1,8 +1,18 @@
 {{- if .Values.migrations.enabled }}
+{{- /*
+A Job's pod template cannot change after the Job exists. As a Helm hook the Job
+is deleted and made again on each release. As a plain Job it gets the release
+revision in its name, so each upgrade makes a new Job and Helm removes the old
+one.
+*/}}
 apiVersion: batch/v1
 kind: Job
 metadata:
+  {{- if .Values.migrations.useHelmHooks }}
   name: {{ include "llm-evaluation-service.fullname" . }}-migrations
+  {{- else }}
+  name: {{ printf "%s-migrations-%d" (include "llm-evaluation-service.fullname" . | trunc 40 | trimSuffix "-") .Release.Revision }}
+  {{- end }}
   labels:
     {{- include "llm-evaluation-service.labels" . | nindent 4 }}
     app.kubernetes.io/component: migrations
@@ -14,6 +24,7 @@ metadata:
   {{- end }}
 spec:
   backoffLimit: {{ .Values.migrations.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.migrations.ttlSecondsAfterFinished }}
   template:
     metadata:
       labels:
@@ -21,13 +32,14 @@ spec:
         app.kubernetes.io/component: migrations
     spec:
       restartPolicy: OnFailure
-      serviceAccountName: {{ include "llm-evaluation-service.serviceAccountName" . }}
-      automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+      {{- /* No serviceAccountName: a pre-install hook runs before Helm creates
+      the chart's ServiceAccount, and the Job does not call the Kubernetes API. */}}
+      automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: migrations
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: {{ include "llm-evaluation-service.image" .Values.image | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
             - alembic
@@ -35,11 +47,16 @@ spec:
             - head
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
-          envFrom:
-            - configMapRef:
-                name: {{ include "llm-evaluation-service.fullname" . }}-config
-            - secretRef:
-                name: {{ include "llm-evaluation-service.secretName" . }}
+          env:
+            {{- range $name, $value := (include "llm-evaluation-service.configData" . | fromYaml) }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- include "llm-evaluation-service.databaseUrlEnv" . | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "llm-evaluation-service.tmpVolumeMount" . | nindent 12 }}
+      volumes:
+        {{- include "llm-evaluation-service.tmpVolume" . | nindent 8 }}
 {{- end }}

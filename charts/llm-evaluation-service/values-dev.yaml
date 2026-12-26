@@ -1,3 +1,8 @@
+# Shared dev environment: managed Postgres, secrets from the platform, no
+# public ingress. Pass the real image tags at install time:
+#   --set image.tag=<service-full-commit-sha>
+#   --set console.image.tag=sha-<console-full-commit-sha>
+
 image:
   tag: replace-with-full-commit-sha
   pullPolicy: IfNotPresent
@@ -28,7 +33,7 @@ ingress:
 console:
   enabled: true
   image:
-    tag: latest
+    tag: replace-with-full-commit-sha
     pullPolicy: IfNotPresent
   config:
     apiBaseUrl: ""

@@ -15,14 +15,18 @@ spec:
     metadata:
       labels:
         {{- include "llm-evaluation-service.workerSelectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "llm-evaluation-service.configData" . | sha256sum }}
     spec:
       serviceAccountName: {{ include "llm-evaluation-service.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      affinity:
+        {{- include "llm-evaluation-service.spreadAffinity" (dict "labels" (include "llm-evaluation-service.workerSelectorLabels" .)) | nindent 8 }}
       containers:
         - name: worker
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: {{ include "llm-evaluation-service.image" .Values.image | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
             {{- toYaml .Values.worker.command | nindent 12 }}
@@ -31,11 +35,17 @@ spec:
           env:
             - name: APP_PROCESS_ROLE
               value: "worker"
+            {{- include "llm-evaluation-service.secretEnv" . | nindent 12 }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ include "llm-evaluation-service.fullname" . }}-config
-            - secretRef:
-                name: {{ include "llm-evaluation-service.secretName" . }}
           resources:
             {{- toYaml .Values.worker.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "llm-evaluation-service.tmpVolumeMount" . | nindent 12 }}
+      volumes:
+        {{- include "llm-evaluation-service.tmpVolume" . | nindent 8 }}
 {{- end }}

@@ -20,9 +20,11 @@ spec:
       automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
       securityContext:
         {{- toYaml .Values.console.podSecurityContext | nindent 8 }}
+      affinity:
+        {{- include "llm-evaluation-service.spreadAffinity" (dict "labels" (include "llm-evaluation-service.consoleSelectorLabels" .)) | nindent 8 }}
       containers:
         - name: console
-          image: "{{ .Values.console.image.repository }}:{{ .Values.console.image.tag }}"
+          image: {{ include "llm-evaluation-service.image" .Values.console.image | quote }}
           imagePullPolicy: {{ .Values.console.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.console.securityContext | nindent 12 }}
@@ -38,12 +40,18 @@ spec:
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 3
           livenessProbe:
             httpGet:
               path: /_stcore/health
               port: http
             initialDelaySeconds: 20
             periodSeconds: 20
+            timeoutSeconds: 3
           resources:
             {{- toYaml .Values.console.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "llm-evaluation-service.tmpVolumeMount" . | nindent 12 }}
+      volumes:
+        {{- include "llm-evaluation-service.tmpVolume" . | nindent 8 }}
 {{- end }}
