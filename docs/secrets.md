@@ -2,12 +2,21 @@
 
 Do not commit real secrets.
 
-Expected keys:
+The pods read these keys from one Kubernetes Secret:
 
-```text
-APP_DATABASE_URL
-APP_AUTH_DEMO_SECRET when demo JWT auth is enabled
-POSTGRES_PASSWORD only when the local demo Postgres chart path is enabled
+| Key | Needed |
+| --- | --- |
+| `APP_DATABASE_URL` | Always |
+| `APP_AUTH_DEMO_SECRET` | When `config.authEnabled=true`, which is the default |
+| `POSTGRES_PASSWORD` | Only for the local demo Postgres |
+
+Each key is read by name. If a needed key is missing, the pod does not start. This stops
+the service from using its built-in demo values, which are public. See `docs/security.md`.
+
+Make the signing secret long and random, for example:
+
+```bash
+openssl rand -hex 32
 ```
 
 Managed environments should provide secrets through the platform, deployment pipeline,

@@ -17,7 +17,7 @@ Use immutable tags for managed environments.
 
 ```text
 ghcr.io/bfalkowski/llm-evaluation-service-starter:<service-full-commit-sha>
-ghcr.io/bfalkowski/llm-evaluation-console:<console-full-commit-sha>
+ghcr.io/bfalkowski/llm-evaluation-console:sha-<console-full-commit-sha>
 ```
 
 Avoid `latest` outside local demos.
@@ -57,11 +57,24 @@ secrets:
   existingSecretName: llm-evaluation-service-secrets
 ```
 
-The chart expects the existing Secret to contain:
+The existing Secret must contain these keys:
 
 ```text
 APP_DATABASE_URL
+APP_AUTH_DEMO_SECRET
 ```
+
+Create it before the first install, because the migration Job reads it:
+
+```bash
+kubectl -n llm-evaluation create secret generic llm-evaluation-service-secrets \
+  --from-literal=APP_DATABASE_URL='postgresql+asyncpg://<user>:<password>@<host>:5432/<database>' \
+  --from-literal=APP_AUTH_DEMO_SECRET="$(openssl rand -hex 32)"
+```
+
+If a key is missing, the pods do not start and the pod events name the missing key. The
+pods must not fall back to the demo values that are built into the service image,
+because those values are public.
 
 `POSTGRES_PASSWORD` is only used by the local demo Postgres path.
 
@@ -80,6 +93,11 @@ The migration Job runs:
 ```text
 alembic upgrade head
 ```
+
+As a `pre-install,pre-upgrade` hook, the Job runs before Helm creates or updates any
+other resource. If the migration fails, the release stops and the old pods keep running.
+The Job gets its settings inline and needs only the existing Secret, so it also works on
+the first install into an empty namespace.
 
 ## API And Worker Split
 
@@ -148,6 +166,23 @@ console:
       secretName: llm-evaluation-console-tls
 ```
 
+The network policy blocks the ingress controller until you list it:
+
+```yaml
+networkPolicy:
+  apiIngressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+  consoleIngressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+```
+
+Use the namespace of your own ingress controller. Do the same for Prometheus if it
+scrapes `/metrics` from another namespace.
+
 The console calls the API through the in-cluster service by default:
 
 ```text
@@ -160,16 +195,12 @@ endpoint.
 ## Auth
 
 The chart exposes service auth settings through `config.authEnabled`,
-`config.authIssuer`, and `config.authAudience`. Local values use the service's demo
-HMAC JWT validator and expect `APP_AUTH_DEMO_SECRET` in the Kubernetes Secret.
+`config.authIssuer`, and `config.authAudience`. Auth is on by default, and the chart
+refuses `config.authEnabled=false` outside a local environment.
 
-Managed environments should provide secret values through the platform, deployment
-pipeline, or secret operator:
-
-```text
-APP_DATABASE_URL
-APP_AUTH_DEMO_SECRET for demo/non-production auth only
-```
+The service checks demo tokens that are signed with `APP_AUTH_DEMO_SECRET`. Provide that
+value through the platform, the deployment pipeline or a secret operator, never through
+a values file in source control.
 
 Production deployments should replace the demo shared-secret validator with OIDC/JWKS
 or platform-managed identity. Keep real identity-provider secrets outside values files
@@ -184,7 +215,7 @@ helm upgrade --install llm-evaluation-service \
   --create-namespace \
   -f charts/llm-evaluation-service/values-dev.yaml \
   --set image.tag=<service-full-commit-sha> \
-  --set console.image.tag=<console-full-commit-sha>
+  --set console.image.tag=sha-<console-full-commit-sha>
 ```
 
 Production-shaped example:
@@ -196,7 +227,7 @@ helm upgrade --install llm-evaluation-service \
   --create-namespace \
   -f charts/llm-evaluation-service/values-prod-example.yaml \
   --set image.tag=<service-full-commit-sha> \
-  --set console.image.tag=<console-full-commit-sha>
+  --set console.image.tag=sha-<console-full-commit-sha>
 ```
 
 ## Post-Deploy Checks
@@ -236,7 +267,7 @@ helm upgrade --install llm-evaluation-service \
   --namespace llm-evaluation \
   -f charts/llm-evaluation-service/values-dev.yaml \
   --set image.tag=<previous-service-full-commit-sha> \
-  --set console.image.tag=<previous-console-full-commit-sha>
+  --set console.image.tag=sha-<previous-console-full-commit-sha>
 ```
 
 ## Notes
@@ -245,3 +276,4 @@ helm upgrade --install llm-evaluation-service \
 - Keep secrets outside source control.
 - Keep migrations explicit and observable.
 - Treat the console as an operator surface and protect it with ingress auth, network policy, or platform access controls.
+- See `docs/security.md` for all rules that the chart enforces and for the limits that remain.

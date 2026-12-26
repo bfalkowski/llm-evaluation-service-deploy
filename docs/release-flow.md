@@ -47,13 +47,13 @@ Use full commit SHA image tags for managed environments.
 3. Confirm the console image exists in GHCR:
 
    ```text
-   ghcr.io/bfalkowski/llm-evaluation-console:<console-full-commit-sha>
+   ghcr.io/bfalkowski/llm-evaluation-console:sha-<console-full-commit-sha>
    ```
 
 4. Update this deploy repo or pass the tag at deploy time:
 
    ```bash
-   --set console.image.tag=<console-full-commit-sha>
+   --set console.image.tag=sha-<console-full-commit-sha>
    ```
 
 5. Deploy with Helm or let GitOps apply the updated values.
@@ -64,12 +64,12 @@ Use full commit SHA image tags for managed environments.
 2. Run local validation:
 
    ```bash
-   helm lint charts/llm-evaluation-service
-   helm template llm-evaluation-service charts/llm-evaluation-service \
-     -f charts/llm-evaluation-service/values-dev.yaml
-   helm template llm-evaluation-service charts/llm-evaluation-service \
-     -f charts/llm-evaluation-service/values-prod-example.yaml
+   ./scripts/test-chart.sh
+   ./scripts/smoke-test.sh
    ```
+
+   The first script needs only Helm. The second installs the chart on the cluster of
+   your current `kubectl` context, in its own namespace.
 
 3. Merge after CI passes.
 4. Deploy with the intended service and console image tags.
@@ -85,7 +85,7 @@ helm upgrade --install llm-evaluation-service \
   --create-namespace \
   -f charts/llm-evaluation-service/values-dev.yaml \
   --set image.tag=<service-full-commit-sha> \
-  --set console.image.tag=<console-full-commit-sha>
+  --set console.image.tag=sha-<console-full-commit-sha>
 ```
 
 Production-shaped install:
@@ -97,7 +97,7 @@ helm upgrade --install llm-evaluation-service \
   --create-namespace \
   -f charts/llm-evaluation-service/values-prod-example.yaml \
   --set image.tag=<service-full-commit-sha> \
-  --set console.image.tag=<console-full-commit-sha>
+  --set console.image.tag=sha-<console-full-commit-sha>
 ```
 
 ## GitOps Release
@@ -111,7 +111,7 @@ image:
 
 console:
   image:
-    tag: <console-full-commit-sha>
+    tag: sha-<console-full-commit-sha>
 ```
 
 The GitOps controller reconciles the chart after the values commit lands.
@@ -156,7 +156,7 @@ helm upgrade --install llm-evaluation-service \
   --namespace llm-evaluation \
   -f charts/llm-evaluation-service/values-dev.yaml \
   --set image.tag=<previous-service-full-commit-sha> \
-  --set console.image.tag=<previous-console-full-commit-sha>
+  --set console.image.tag=sha-<previous-console-full-commit-sha>
 ```
 
 If a migration has already run, check whether the schema change is backward compatible
@@ -165,6 +165,6 @@ before rolling application images back.
 ## Current Gaps
 
 - No automated image tag update PRs yet.
-- No vulnerability scan gate yet.
+- No container image scan gate yet.
 - No signed image or provenance check yet.
 - No GitOps controller configuration yet.

@@ -79,7 +79,8 @@ Responsibilities:
 - Managed Postgres assumptions.
 - Telemetry endpoint configuration.
 - API and worker deployment separation.
-- Offline manifest validation in CI.
+- Security rules for containers, secrets and network paths.
+- Chart tests and a live install test in CI.
 
 ## Typical Managed Kubernetes Flow
 
@@ -91,7 +92,7 @@ See `docs/release-flow.md` for the release checklist.
 3. Console CI publishes a new image tag to GHCR when the console changes.
 4. Choose immutable image tags for deployment.
 5. Update the deploy repo values or pass tags with `--set`.
-6. Deploy repo CI runs Helm lint, Helm template, and kubeconform.
+6. Deploy repo CI tests the chart rules, validates the manifests and installs the chart on a test cluster.
 7. Apply the chart with Helm or let a GitOps controller apply it.
 8. The migration Job runs `alembic upgrade head` before app pods roll forward.
 9. API pods serve requests while worker pods claim queued evaluation jobs from Postgres.
@@ -105,7 +106,7 @@ helm upgrade --install llm-evaluation-service \
   --create-namespace \
   -f charts/llm-evaluation-service/values-dev.yaml \
   --set image.tag=<service-full-commit-sha> \
-  --set console.image.tag=<console-full-commit-sha>
+  --set console.image.tag=sha-<console-full-commit-sha>
 ```
 
 ## Local Demo Flow

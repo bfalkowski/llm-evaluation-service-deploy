@@ -1,103 +1,66 @@
 # Roadmap
 
-Practical next milestones for turning the current template into a more complete
-platform slice.
+What the project has now, and what it still needs before it is a complete platform
+slice.
 
-## 1. Auth Boundary
+## Done
 
-Add authentication and tenant authorization at the API boundary.
+- **Auth at the API.** The API reads the tenant from a signed bearer token. The chart
+  turns auth on by default and refuses to turn it off outside a local environment. The
+  token check is a demo with one shared secret.
+- **API and worker split.** The API and the worker run as separate Deployments from one
+  image. Workers claim queued jobs from Postgres and recover stale jobs.
+- **Explicit migrations.** An Alembic Job updates the schema before new pods start.
+- **Metrics.** The service exposes request, job status, scoring and queue depth metrics
+  at `/metrics`. The chart supports scrape annotations.
+- **Hardened workloads.** Non-root containers with a read-only filesystem, no Kubernetes
+  API token, and network rules that are closed by default. See `docs/security.md`.
+- **Chart tests in CI.** Rule tests, schema validation, a manifest linter and a live
+  install on a test cluster.
 
-Expected shape:
+## Next
 
-- API derives `tenant_id` from auth claims instead of trusting request input.
-- Console authenticates through the platform ingress or an app auth flow.
-- Cross-tenant reads remain `404`.
-- Tests cover allowed, denied, and missing-auth cases.
+### 1. Real identity provider
 
-## 2. Durable Queue
+Replace the demo shared-secret tokens.
 
-Replace the in-process queue with a durable worker queue.
+- The service checks tokens from an identity provider with OIDC and JWKS.
+- The console signs the operator in through the ingress or an app login flow.
+- The chart drops `APP_AUTH_DEMO_SECRET`.
 
-Expected shape:
+### 2. Model provider adapter
 
-- API process submits jobs.
-- Worker process consumes jobs.
-- Queue supports retries and dead-letter behavior.
-- Helm chart deploys API and worker as separate workloads.
-- Operational docs include queue depth and retry checks.
+The service scores with a mock evaluator. Replace it with a provider adapter.
 
-## 3. Provider Adapter
+- Provider calls sit behind an interface.
+- Timeouts, retries and budget limits are explicit.
+- Prompt and answer text is not logged or traced by default.
+- The chart gets the provider key from a Secret and limits worker egress to the provider.
 
-Replace the mock evaluator with a provider adapter boundary.
+### 3. Supply chain checks
 
-Expected shape:
+- Scan the container images for known vulnerabilities.
+- Sign the images and check the signature before deployment.
+- Deploy by digest and generate an SBOM.
 
-- Provider calls are isolated behind an interface.
-- Timeouts, retries, and budget controls are explicit.
-- Prompt and answer content are not logged or traced by default.
-- Tests cover provider success, timeout, retryable failure, and terminal failure.
+### 4. GitOps automation
 
-## 4. Metrics
+- An image publish opens a pull request in this repository with the new tag.
+- CI validates the chart before the merge.
+- A GitOps controller applies the values. A rollback is a revert.
 
-Expand metrics for operational visibility.
+### 5. Production data policy
 
-Expected shape:
+- A documented retention period for prompts and answers.
+- Durable, append-only audit events.
+- Controlled and logged operator access to job details.
 
-- Request count and latency. Added in service and exposed at `/metrics`.
-- Evaluation job status counts. Added in service and exposed at `/metrics`.
-- Scoring latency. Added in service and exposed at `/metrics`.
-- Service scrape annotations. Supported by chart values.
-- Job queue depth and age.
-- Provider error and timeout counts.
-- Optional cost and token usage signals when a real provider is added.
+### 6. Environment promotion
 
-## 5. Security Scanning
+- A staging values file that mirrors production controls at a lower scale.
+- Promotion of the same image digest from dev to staging to production.
 
-Add supply-chain checks to CI.
+### 7. Availability
 
-Expected shape:
-
-- Dependency vulnerability scan.
-- Container image vulnerability scan.
-- Dockerfile lint or policy check.
-- Optional SBOM generation.
-- Release docs describe how findings are handled.
-
-## 6. GitOps Automation
-
-Automate image tag promotion into deployment configuration.
-
-Expected shape:
-
-- Service and console image publishes can open deploy-repo update PRs.
-- Deploy repo CI validates Helm output before merge.
-- GitOps controller reconciles environment values.
-- Rollback uses previous image tags or previous GitOps commits.
-
-## 7. Production Data Policy
-
-Make prompt and answer retention explicit.
-
-Expected shape:
-
-- Retention period documented.
-- Redaction/classification boundary documented.
-- Audit events are durable and append-only.
-- Admin/operator access to details is controlled and logged.
-
-## 8. Environment Promotion
-
-Separate local, dev, staging, and production-shaped values.
-
-Expected shape:
-
-- Local uses demo Postgres and `latest`.
-- Dev uses managed Postgres and immutable tags.
-- Staging mirrors production controls with lower scale.
-- Production values are examples only unless paired with real secret and ingress setup.
-
-## Current Priority
-
-The highest-impact next implementation milestone is the API/worker split with a durable
-queue. That change turns the service from a single-process starter into a more realistic
-managed runtime workload while preserving the current API contract.
+- PodDisruptionBudgets and autoscaling for the API and the worker.
+- A health signal for the worker, so Kubernetes can restart a stuck worker.
