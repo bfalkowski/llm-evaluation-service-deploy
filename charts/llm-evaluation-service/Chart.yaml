@@ -7,8 +7,8 @@ appVersion: "0.1.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/bfalkowski/llm-evaluation-service-deploy
 sources:
-  - https://github.com/bfalkowski/llm-evaluation-service-starter
-  - https://github.com/bfalkowski/llm-evaluation-console
+  - https://github.com/bfalkowski/llm-evaluation-service-base
+  - https://github.com/bfalkowski/llm-evaluation-service-console
 keywords:
   - llm
   - evaluation

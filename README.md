@@ -11,9 +11,11 @@ which settings, which secrets, and who can talk to whom on the network.
 
 | Repository | What it holds | What it publishes |
 | --- | --- | --- |
-| [llm-evaluation-service-starter](https://github.com/bfalkowski/llm-evaluation-service-starter) | FastAPI service and worker, storage, tests | `ghcr.io/bfalkowski/llm-evaluation-service-starter` |
-| [llm-evaluation-console](https://github.com/bfalkowski/llm-evaluation-console) | Streamlit console | `ghcr.io/bfalkowski/llm-evaluation-console` |
+| [llm-evaluation-service-base](https://github.com/bfalkowski/llm-evaluation-service-base) | FastAPI service and worker, storage, tests | `ghcr.io/bfalkowski/llm-evaluation-service-starter` |
+| [llm-evaluation-service-console](https://github.com/bfalkowski/llm-evaluation-service-console) | Streamlit console | `ghcr.io/bfalkowski/llm-evaluation-console` |
 | **llm-evaluation-service-deploy** (this one) | Helm chart, values for each environment, runbooks, chart tests | Kubernetes manifests |
+
+The two source repositories were renamed on GitHub. The image names keep the old names, so existing tags and pulls continue to work.
 
 ## What the chart deploys
 
@@ -138,3 +140,7 @@ docs/                            Runbooks and background
 - [Deployment flow](docs/deployment-flow.md) and [platform map](docs/platform-map.md): how the three repositories fit together.
 - [Secrets](docs/secrets.md), [image tags](docs/image-tags.md), [telemetry](docs/telemetry.md), [managed Postgres](docs/managed-postgres.md).
 - [Roadmap](docs/roadmap.md): what is done and what is not.
+
+## License
+
+[MIT](LICENSE)

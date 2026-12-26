@@ -4,8 +4,8 @@ The project is split into three repositories with separate responsibilities.
 
 ```mermaid
 flowchart LR
-    service["llm-evaluation-service-starter<br/>FastAPI API, worker, storage, telemetry"]
-    console["llm-evaluation-console<br/>Streamlit operator console"]
+    service["llm-evaluation-service-base<br/>FastAPI API, worker, storage, telemetry"]
+    console["llm-evaluation-service-console<br/>Streamlit operator console"]
     deploy["llm-evaluation-service-deploy<br/>Helm chart and environment values"]
     ghcr["GHCR<br/>container images"]
     k8s["Managed Kubernetes<br/>API, worker, console, migrations"]
@@ -24,8 +24,8 @@ flowchart LR
 
 | Repository | Owns | Publishes |
 | --- | --- | --- |
-| `llm-evaluation-service-starter` | FastAPI service, domain logic, storage, OpenAPI, tests | `ghcr.io/bfalkowski/llm-evaluation-service-starter` |
-| `llm-evaluation-console` | Streamlit console and console API client | `ghcr.io/bfalkowski/llm-evaluation-console` |
+| `llm-evaluation-service-base` | FastAPI service, domain logic, storage, OpenAPI, tests | `ghcr.io/bfalkowski/llm-evaluation-service-starter` |
+| `llm-evaluation-service-console` | Streamlit console and console API client | `ghcr.io/bfalkowski/llm-evaluation-console` |
 | `llm-evaluation-service-deploy` | Helm chart, values, deployment runbooks | Kubernetes manifests rendered by Helm |
 
 ## Runtime Shape

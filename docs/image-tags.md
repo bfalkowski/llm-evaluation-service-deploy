@@ -36,6 +36,6 @@ When `image.digest` is set, the chart uses it and ignores `image.tag`.
 The source repositories are:
 
 ```text
-https://github.com/bfalkowski/llm-evaluation-service-starter
-https://github.com/bfalkowski/llm-evaluation-console
+https://github.com/bfalkowski/llm-evaluation-service-base
+https://github.com/bfalkowski/llm-evaluation-service-console
 ```
