@@ -3,12 +3,12 @@
 This repository is the deployment/config side of a multi-repo delivery flow.
 
 ```text
-llm-evaluation-service-starter
+llm-evaluation-service-base
   -> test, lint, type check
   -> build container image
   -> publish image to GHCR
 
-llm-evaluation-console
+llm-evaluation-service-console
   -> lint
   -> build console container image
   -> publish image to GHCR
@@ -24,7 +24,7 @@ llm-evaluation-service-deploy
 Source:
 
 ```text
-https://github.com/bfalkowski/llm-evaluation-service-starter
+https://github.com/bfalkowski/llm-evaluation-service-base
 ```
 
 Responsibilities:
@@ -47,7 +47,7 @@ ghcr.io/bfalkowski/llm-evaluation-service-starter:<tag>
 Source:
 
 ```text
-https://github.com/bfalkowski/llm-evaluation-console
+https://github.com/bfalkowski/llm-evaluation-service-console
 ```
 
 Responsibilities:

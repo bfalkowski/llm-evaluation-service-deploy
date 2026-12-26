@@ -17,7 +17,7 @@ Use full commit SHA image tags for managed environments.
 
 ## Service Change
 
-1. Merge a service change to `main` in `llm-evaluation-service-starter`.
+1. Merge a service change to `main` in `llm-evaluation-service-base`.
 2. Wait for service CI to pass.
 3. Confirm the service image exists in GHCR:
 
@@ -42,7 +42,7 @@ Use full commit SHA image tags for managed environments.
 
 ## Console Change
 
-1. Merge a console change to `main` in `llm-evaluation-console`.
+1. Merge a console change to `main` in `llm-evaluation-service-console`.
 2. Wait for console CI to pass.
 3. Confirm the console image exists in GHCR:
 

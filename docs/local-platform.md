@@ -90,7 +90,7 @@ curl -s http://localhost:8000/health/ready
 Create a local demo bearer token from the service repository:
 
 ```bash
-cd ../llm-evaluation-service-starter
+cd ../llm-evaluation-service-base
 APP_AUTH_DEMO_SECRET=local-demo-secret \
 python scripts/create_demo_jwt.py --tenant-id demo-tenant --subject local-user
 ```
