@@ -6,52 +6,104 @@ on:
       - main
   pull_request:
 
+# The workflow only reads the repository. It has no secrets and publishes nothing.
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned to a commit and tools to an image digest, so a moved tag
+# cannot change what runs here. Dependabot updates the action pins.
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  HELM_VERSION: v4.2.0
+  KUBECONFORM_IMAGE: ghcr.io/yannh/kubeconform@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e # v0.8.0
+  KUBE_LINTER_IMAGE: stackrox/kube-linter@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 # v0.8.3
+  SHELLCHECK_IMAGE: koalaman/shellcheck@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f # v0.12.0
+  ACTIONLINT_IMAGE: rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
 
 jobs:
-  helm:
-    name: Helm
-    runs-on: ubuntu-latest
+  chart:
+    name: Chart tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Helm
-        uses: azure/setup-helm@v4
-
-      - name: Set up kubeconform
-        uses: bmuschko/setup-kubeconform@v1
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
-          kubeconform-version: 0.7.0
+          version: ${{ env.HELM_VERSION }}
 
-      - name: Lint chart
-        run: helm lint charts/llm-evaluation-service
+      - name: Lint, render and test the safety rules
+        run: ./scripts/test-chart.sh
 
-      - name: Render local values
+      - name: Render every values file
         run: |
-          helm template llm-evaluation-service \
-            charts/llm-evaluation-service \
-            -f charts/llm-evaluation-service/values-local.yaml \
-            > rendered-local.yaml
+          mkdir rendered
+          for values in local dev prod-example; do
+            helm template llm-evaluation-service charts/llm-evaluation-service \
+              -f "charts/llm-evaluation-service/values-${values}.yaml" \
+              > "rendered/${values}.yaml"
+          done
 
-      - name: Render dev values
+      - name: Validate manifests against the Kubernetes schemas
         run: |
-          helm template llm-evaluation-service \
-            charts/llm-evaluation-service \
-            -f charts/llm-evaluation-service/values-dev.yaml \
-            > rendered-dev.yaml
+          docker run --rm -v "$PWD/rendered:/rendered:ro" "$KUBECONFORM_IMAGE" \
+            -strict -summary /rendered
 
-      - name: Render prod example values
+      - name: Check manifests against security and reliability rules
         run: |
-          helm template llm-evaluation-service \
-            charts/llm-evaluation-service \
-            -f charts/llm-evaluation-service/values-prod-example.yaml \
-            > rendered-prod-example.yaml
+          # The local demo uses the "latest" tag on purpose. The chart refuses
+          # that tag in every other environment.
+          docker run --rm -v "$PWD/rendered:/rendered:ro" "$KUBE_LINTER_IMAGE" \
+            lint --exclude latest-tag /rendered/local.yaml
+          docker run --rm -v "$PWD/rendered:/rendered:ro" "$KUBE_LINTER_IMAGE" \
+            lint /rendered/dev.yaml /rendered/prod-example.yaml
 
-      - name: Validate rendered manifests
-        run: kubeconform -strict rendered-local.yaml rendered-dev.yaml rendered-prod-example.yaml
+  scripts:
+    name: Script and workflow lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint shell scripts
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" "$SHELLCHECK_IMAGE" scripts/*.sh
+
+      - name: Lint workflows
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -color
+
+  smoke:
+    name: Install on a real cluster
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: chart
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Start a kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+
+      - name: Install the chart and test auth, containers, network rules and upgrade
+        run: ./scripts/smoke-test.sh
