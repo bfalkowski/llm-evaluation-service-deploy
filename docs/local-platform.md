@@ -46,7 +46,7 @@ helm upgrade --install llm-evaluation-service \
 
 ```bash
 kubectl -n llm-evaluation get pods
-kubectl -n llm-evaluation wait --for=condition=complete job/llm-evaluation-service-migrations --timeout=180s
+kubectl -n llm-evaluation wait --for=condition=complete job -l app.kubernetes.io/component=migrations --timeout=180s
 kubectl -n llm-evaluation rollout status deployment/llm-evaluation-service
 kubectl -n llm-evaluation rollout status deployment/llm-evaluation-service-worker
 kubectl -n llm-evaluation rollout status deployment/llm-evaluation-service-console
@@ -129,16 +129,22 @@ Bearer token: <paste-token>
 For a browser running outside the cluster, the console itself calls the API from inside
 the cluster, so the in-cluster API URL is expected.
 
-## Verify Auth Secret Wiring
+## Run The Smoke Test
 
-After install or chart changes, confirm the release secret includes demo auth keys:
+One script installs the chart into its own namespace and checks the result: the token
+check, the container settings, the network rules and an upgrade.
 
 ```bash
-./scripts/verify-local-helm-auth.sh llm-evaluation llm-evaluation-service
+./scripts/smoke-test.sh
 ```
 
-If `APP_AUTH_DEMO_SECRET` is missing, re-run `helm upgrade` with `values-local.yaml` so
-Kubernetes recreates the secret from the chart template.
+The script removes its namespace at the end. Set `KEEP=1` to keep it.
+
+## Network Rules
+
+The local values keep the network policy on. Pods of other workloads in the cluster
+cannot reach the API, the console or the demo Postgres. `kubectl port-forward` still
+works, so the commands on this page are enough for a demo.
 
 ## Upgrade Images
 
@@ -164,7 +170,7 @@ helm upgrade --install llm-evaluation-service \
   --namespace llm-evaluation \
   -f charts/llm-evaluation-service/values-local.yaml \
   --set image.tag=<service-full-commit-sha> \
-  --set console.image.tag=<console-full-commit-sha>
+  --set console.image.tag=sha-<console-full-commit-sha>
 ```
 
 ## Cleanup
@@ -178,4 +184,5 @@ kubectl delete namespace llm-evaluation
 
 - The local demo Secret values, including `APP_AUTH_DEMO_SECRET`, are not suitable for shared environments.
 - Demo Postgres does not use persistent storage.
+- Each `helm upgrade` runs a new migration Job. The Job name ends with the release revision.
 - Managed environments should use managed Postgres, external secret injection, TLS, immutable image tags, and production identity-provider integration.

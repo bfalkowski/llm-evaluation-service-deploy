@@ -8,7 +8,7 @@ flowchart LR
     console["llm-evaluation-console<br/>Streamlit operator console"]
     deploy["llm-evaluation-service-deploy<br/>Helm chart and environment values"]
     ghcr["GHCR<br/>container images"]
-    k8s["Managed Kubernetes<br/>API, console, migrations"]
+    k8s["Managed Kubernetes<br/>API, worker, console, migrations"]
     postgres["Managed Postgres"]
     otel["OpenTelemetry Collector"]
 
@@ -31,6 +31,7 @@ flowchart LR
 ## Runtime Shape
 
 - API pods serve job submission, job listing, status, and tenant-scoped details.
+- Worker pods claim queued jobs from Postgres and score them.
 - Console pods call the API through the in-cluster Service by default.
 - Migration Jobs run Alembic before managed-environment rollouts.
 - Managed Postgres stores job metadata and request payloads.
@@ -41,10 +42,11 @@ flowchart LR
 Local values enable:
 
 - API Deployment.
+- Worker Deployment.
 - Console Deployment.
 - Demo Postgres Deployment.
 - Demo Secret values.
-- Startup schema creation.
+- Migration Job.
 
 See `docs/local-platform.md`.
 
@@ -56,7 +58,9 @@ Managed values assume:
 - Managed Postgres.
 - Externally managed secrets.
 - Migration Job enabled.
+- Separate API and worker Deployments.
 - Separate API and console ingress.
+- Network policy that lists who may reach the API and the console.
 - OTLP collector endpoint.
 
 See `docs/managed-kubernetes.md`.

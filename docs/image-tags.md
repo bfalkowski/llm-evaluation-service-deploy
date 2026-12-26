@@ -13,13 +13,27 @@ The console repository publishes:
 
 ```text
 ghcr.io/bfalkowski/llm-evaluation-console:latest
-ghcr.io/bfalkowski/llm-evaluation-console:<full-commit-sha>
+ghcr.io/bfalkowski/llm-evaluation-console:sha-<full-commit-sha>
 ```
 
-`latest` is useful for quick local demos. Dev and production-shaped values should use
-full commit SHA tags so rollouts are reproducible.
+The two repositories name their commit tags differently: the console tag has a `sha-`
+prefix and the service tag does not.
 
-The source repository is:
+`latest` is only for local demos. The chart refuses `latest` when `config.environment`
+is not `local`, because a moving tag makes a rollout impossible to repeat or to roll
+back.
+
+For the strongest pin, use a digest. A digest names exact image content, and a tag can
+be moved:
+
+```yaml
+image:
+  digest: sha256:<64 hex characters>
+```
+
+When `image.digest` is set, the chart uses it and ignores `image.tag`.
+
+The source repositories are:
 
 ```text
 https://github.com/bfalkowski/llm-evaluation-service-starter
