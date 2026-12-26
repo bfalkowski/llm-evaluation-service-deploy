@@ -1,8 +1,17 @@
+# Defaults for every environment. The files values-local.yaml, values-dev.yaml
+# and values-prod-example.yaml change only what differs.
+#
+# The chart refuses unsafe settings when config.environment is not "local".
+# See templates/_validate.tpl and docs/security.md.
+
 replicaCount: 1
 
 image:
   repository: ghcr.io/bfalkowski/llm-evaluation-service-starter
+  # A full commit SHA outside local use. "latest" is refused there.
   tag: latest
+  # Optional "sha256:..." digest. When set, it is used and the tag is ignored.
+  digest: ""
   pullPolicy: IfNotPresent
 
 nameOverride: ""
@@ -10,6 +19,9 @@ fullnameOverride: ""
 
 serviceAccount:
   create: true
+  # Empty: the release name when create=true, "default" when create=false.
+  name: ""
+  # The workloads do not call the Kubernetes API, so no token is mounted.
   automountToken: false
   annotations: {}
 
@@ -22,6 +34,7 @@ podSecurityContext:
 
 securityContext:
   allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
   capabilities:
     drop:
       - ALL
@@ -42,9 +55,15 @@ config:
   workerStaleJobSeconds: 300
   storageBackend: postgres
   autoCreateSchema: false
-  authEnabled: false
+  # Bearer-token auth for the evaluation routes. Can only be turned off when
+  # environment is "local".
+  authEnabled: true
   authIssuer: llm-evaluation-service
   authAudience: llm-evaluation-service
+
+# Extra environment variables for the API and worker containers, in the
+# Kubernetes "env" list format. Use valueFrom.secretKeyRef for secret values.
+extraEnv: []
 
 worker:
   enabled: false
@@ -61,13 +80,20 @@ worker:
       cpu: 500m
       memory: 512Mi
 
+# The pods read APP_DATABASE_URL, and APP_AUTH_DEMO_SECRET when auth is on,
+# from one Secret. A missing key stops the pod.
 secrets:
+  # true: the chart creates the Secret from the values below. For local demos.
   create: false
   databaseUrl: ""
   postgresPassword: ""
   authDemoSecret: ""
+  # Name of a Secret that the platform or pipeline manages. For shared
+  # environments. Not allowed together with create=true.
   existingSecretName: ""
 
+# In-cluster Postgres with no persistent storage. Only allowed when
+# config.environment is "local".
 postgresDemo:
   enabled: false
   image: postgres:16-alpine
@@ -75,14 +101,49 @@ postgresDemo:
   username: app
   service:
     port: 5432
+  podSecurityContext:
+    runAsNonRoot: true
+    # The postgres user of the postgres:*-alpine images.
+    runAsUser: 70
+    runAsGroup: 70
+    fsGroup: 70
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 
 migrations:
   enabled: false
+  # true: run "alembic upgrade head" as a pre-install/pre-upgrade hook, before
+  # new pods start. Needs secrets.existingSecretName.
+  # false: run it as a plain Job next to the other resources.
   useHelmHooks: true
   backoffLimit: 3
+  # Kubernetes deletes the finished Job after this time.
+  ttlSecondsAfterFinished: 86400
 
 networkPolicy:
   enabled: true
+  # Who may reach the API from outside this release, as a list of
+  # NetworkPolicy peers. The console is always allowed. Empty: nobody else.
+  # Example for ingress-nginx:
+  #   - namespaceSelector:
+  #       matchLabels:
+  #         kubernetes.io/metadata.name: ingress-nginx
+  apiIngressFrom: []
+  # Who may reach the console. Empty: nobody, use kubectl port-forward.
+  consoleIngressFrom: []
 
 ingress:
   enabled: false
@@ -99,12 +160,14 @@ console:
   image:
     repository: ghcr.io/bfalkowski/llm-evaluation-console
     tag: latest
+    digest: ""
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
     port: 80
     targetPort: 8501
   config:
+    # Empty: the in-cluster API Service of this release.
     apiBaseUrl: ""
   podSecurityContext:
     runAsNonRoot: true
@@ -114,6 +177,7 @@ console:
       type: RuntimeDefault
   securityContext:
     allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
     capabilities:
       drop:
         - ALL

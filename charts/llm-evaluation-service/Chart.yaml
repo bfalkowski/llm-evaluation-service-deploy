@@ -1,6 +1,16 @@
 apiVersion: v2
 name: llm-evaluation-service
-description: Helm chart for the LLM evaluation service
+description: API, background worker and Streamlit console for LLM evaluation jobs
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/bfalkowski/llm-evaluation-service-deploy
+sources:
+  - https://github.com/bfalkowski/llm-evaluation-service-starter
+  - https://github.com/bfalkowski/llm-evaluation-console
+keywords:
+  - llm
+  - evaluation
+  - fastapi
+  - streamlit

@@ -19,10 +19,24 @@
         },
         "pullPolicy": {
           "type": "string",
-          "enum": ["Always", "IfNotPresent", "Never"]
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^(sha256:[a-f0-9]{64})?$"
         }
       },
-      "required": ["repository", "tag", "pullPolicy"]
+      "required": [
+        "repository",
+        "tag",
+        "pullPolicy",
+        "digest"
+      ],
+      "additionalProperties": false
     },
     "nameOverride": {
       "type": "string"
@@ -41,9 +55,16 @@
         },
         "annotations": {
           "type": "object"
+        },
+        "name": {
+          "type": "string"
         }
       },
-      "required": ["create", "automountToken"]
+      "required": [
+        "create",
+        "automountToken"
+      ],
+      "additionalProperties": false
     },
     "podSecurityContext": {
       "type": "object"
@@ -56,7 +77,11 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["ClusterIP", "NodePort", "LoadBalancer"]
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ]
         },
         "port": {
           "type": "integer",
@@ -75,7 +100,13 @@
           }
         }
       },
-      "required": ["type", "port", "targetPort", "annotations"]
+      "required": [
+        "type",
+        "port",
+        "targetPort",
+        "annotations"
+      ],
+      "additionalProperties": false
     },
     "config": {
       "type": "object",
@@ -86,18 +117,32 @@
         },
         "processRole": {
           "type": "string",
-          "enum": ["combined", "api", "worker"]
+          "enum": [
+            "combined",
+            "api",
+            "worker"
+          ]
         },
         "logLevel": {
           "type": "string",
-          "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+          "enum": [
+            "DEBUG",
+            "INFO",
+            "WARNING",
+            "ERROR",
+            "CRITICAL"
+          ]
         },
         "otelEnabled": {
           "type": "boolean"
         },
         "otelExporter": {
           "type": "string",
-          "enum": ["console", "otlp", "none"]
+          "enum": [
+            "console",
+            "otlp",
+            "none"
+          ]
         },
         "otelOtlpEndpoint": {
           "type": "string"
@@ -108,7 +153,10 @@
         },
         "storageBackend": {
           "type": "string",
-          "enum": ["postgres", "memory"]
+          "enum": [
+            "postgres",
+            "memory"
+          ]
         },
         "autoCreateSchema": {
           "type": "boolean"
@@ -138,7 +186,8 @@
         "authEnabled",
         "authIssuer",
         "authAudience"
-      ]
+      ],
+      "additionalProperties": false
     },
     "worker": {
       "type": "object",
@@ -162,7 +211,13 @@
           "type": "object"
         }
       },
-      "required": ["enabled", "replicaCount", "command", "resources"]
+      "required": [
+        "enabled",
+        "replicaCount",
+        "command",
+        "resources"
+      ],
+      "additionalProperties": false
     },
     "secrets": {
       "type": "object",
@@ -189,7 +244,8 @@
         "postgresPassword",
         "authDemoSecret",
         "existingSecretName"
-      ]
+      ],
+      "additionalProperties": false
     },
     "postgresDemo": {
       "type": "object",
@@ -218,10 +274,32 @@
               "maximum": 65535
             }
           },
-          "required": ["port"]
+          "required": [
+            "port"
+          ],
+          "additionalProperties": false
+        },
+        "podSecurityContext": {
+          "type": "object"
+        },
+        "securityContext": {
+          "type": "object"
+        },
+        "resources": {
+          "type": "object"
         }
       },
-      "required": ["enabled", "image", "database", "username", "service"]
+      "required": [
+        "enabled",
+        "image",
+        "database",
+        "username",
+        "service",
+        "podSecurityContext",
+        "securityContext",
+        "resources"
+      ],
+      "additionalProperties": false
     },
     "migrations": {
       "type": "object",
@@ -235,18 +313,45 @@
         "backoffLimit": {
           "type": "integer",
           "minimum": 0
+        },
+        "ttlSecondsAfterFinished": {
+          "type": "integer",
+          "minimum": 0
         }
       },
-      "required": ["enabled", "useHelmHooks", "backoffLimit"]
+      "required": [
+        "enabled",
+        "useHelmHooks",
+        "backoffLimit",
+        "ttlSecondsAfterFinished"
+      ],
+      "additionalProperties": false
     },
     "networkPolicy": {
       "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean"
+        },
+        "apiIngressFrom": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "consoleIngressFrom": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
         }
       },
-      "required": ["enabled"]
+      "required": [
+        "enabled",
+        "apiIngressFrom",
+        "consoleIngressFrom"
+      ],
+      "additionalProperties": false
     },
     "ingress": {
       "type": "object",
@@ -273,10 +378,21 @@
               "type": "string"
             }
           },
-          "required": ["enabled", "secretName"]
+          "required": [
+            "enabled",
+            "secretName"
+          ],
+          "additionalProperties": false
         }
       },
-      "required": ["enabled", "className", "annotations", "host", "tls"]
+      "required": [
+        "enabled",
+        "className",
+        "annotations",
+        "host",
+        "tls"
+      ],
+      "additionalProperties": false
     },
     "console": {
       "type": "object",
@@ -301,17 +417,35 @@
             },
             "pullPolicy": {
               "type": "string",
-              "enum": ["Always", "IfNotPresent", "Never"]
+              "enum": [
+                "Always",
+                "IfNotPresent",
+                "Never"
+              ]
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^(sha256:[a-f0-9]{64})?$"
             }
           },
-          "required": ["repository", "tag", "pullPolicy"]
+          "required": [
+            "repository",
+            "tag",
+            "pullPolicy",
+            "digest"
+          ],
+          "additionalProperties": false
         },
         "service": {
           "type": "object",
           "properties": {
             "type": {
               "type": "string",
-              "enum": ["ClusterIP", "NodePort", "LoadBalancer"]
+              "enum": [
+                "ClusterIP",
+                "NodePort",
+                "LoadBalancer"
+              ]
             },
             "port": {
               "type": "integer",
@@ -324,7 +458,12 @@
               "maximum": 65535
             }
           },
-          "required": ["type", "port", "targetPort"]
+          "required": [
+            "type",
+            "port",
+            "targetPort"
+          ],
+          "additionalProperties": false
         },
         "config": {
           "type": "object",
@@ -333,7 +472,10 @@
               "type": "string"
             }
           },
-          "required": ["apiBaseUrl"]
+          "required": [
+            "apiBaseUrl"
+          ],
+          "additionalProperties": false
         },
         "podSecurityContext": {
           "type": "object"
@@ -366,10 +508,21 @@
                   "type": "string"
                 }
               },
-              "required": ["enabled", "secretName"]
+              "required": [
+                "enabled",
+                "secretName"
+              ],
+              "additionalProperties": false
             }
           },
-          "required": ["enabled", "className", "annotations", "host", "tls"]
+          "required": [
+            "enabled",
+            "className",
+            "annotations",
+            "host",
+            "tls"
+          ],
+          "additionalProperties": false
         },
         "resources": {
           "type": "object"
@@ -385,9 +538,29 @@
         "securityContext",
         "ingress",
         "resources"
-      ]
+      ],
+      "additionalProperties": false
     },
     "resources": {
+      "type": "object"
+    },
+    "extraEnv": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "global": {
       "type": "object"
     }
   },
@@ -406,6 +579,8 @@
     "networkPolicy",
     "ingress",
     "console",
-    "resources"
-  ]
+    "resources",
+    "extraEnv"
+  ],
+  "additionalProperties": false
 }
